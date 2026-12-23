@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Unit Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Run Unit Tests (Warnings as Errors)
+        run: dotnet test tests/decrypt_spm.Tests/decrypt_spm.Tests.csproj --configuration Release --nologo -p:TreatWarningsAsErrors=true
+
+      - name: Verify Web & TV UI JavaScript Syntax
+        run: |
+          node -e "
+            const fs = require('fs'), path = require('path');
+            const dir = 'src/decrypt_spm.Core/Web/js';
+            for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
+              new Function(fs.readFileSync(path.join(dir, f), 'utf8'));
+            }
+            const html = fs.readFileSync('wgt/index.html', 'utf8');
+            const m = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!m) throw new Error('Missing <script> in wgt/index.html');
+            new Function(m[1]);
+            console.log('All JS syntax checks passed.');
+          "
+
+  build-wgt:
+    name: Build Unsigned WGT (Windows)
+    runs-on: windows-latest
+    needs: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build WGT Package
+        shell: pwsh
+        run: ./scripts/build.ps1 -Configuration Release -SkipTests
