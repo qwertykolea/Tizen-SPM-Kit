@@ -1,0 +1,31 @@
+<Project>
+  <PropertyGroup>
+    <NuGetPackageRoot Condition="'$(NuGetPackageRoot)'==''">$(USERPROFILE)\.nuget\packages</NuGetPackageRoot>
+    <_NormalizedNuGetRoot>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))</_NormalizedNuGetRoot>
+    <TizenSdkRoot Condition="'$(TizenSdkRoot)'==''">$(_NormalizedNuGetRoot)tizen.net.sdk\1.1.6</TizenSdkRoot>
+    <TizenSdkRoot Condition="!Exists('$(TizenSdkRoot)')">$(USERPROFILE)\.nuget\packages\tizen.net.sdk\1.1.6</TizenSdkRoot>
+
+    <!-- Prefer environment variables so secrets are never exposed on the msbuild command line -->
+    <AuthorFile Condition="'$(AuthorFile)'=='' And '$(TIZEN_AUTHOR_P12)'!=''">$(TIZEN_AUTHOR_P12)</AuthorFile>
+    <AuthorPassword Condition="'$(AuthorPassword)'=='' And '$(TIZEN_CERT_PASS)'!=''">$(TIZEN_CERT_PASS)</AuthorPassword>
+    <DistFile Condition="'$(DistFile)'=='' And '$(TIZEN_DIST_P12)'!=''">$(TIZEN_DIST_P12)</DistFile>
+    <DistPassword Condition="'$(DistPassword)'=='' And '$(TIZEN_DIST_PASS)'!=''">$(TIZEN_DIST_PASS)</DistPassword>
+    <DistPassword Condition="'$(DistPassword)'=='' And '$(TIZEN_CERT_PASS)'!=''">$(TIZEN_CERT_PASS)</DistPassword>
+
+    <!-- Fallback to Tizen SDK default test certificates -->
+    <AuthorFile Condition="'$(AuthorFile)'==''">$(TizenSdkRoot)\certificate\author_test.p12</AuthorFile>
+    <AuthorPassword Condition="'$(AuthorPassword)'==''">author_test</AuthorPassword>
+    <DistFile Condition="'$(DistFile)'==''">$(TizenSdkRoot)\certificate\tizen-distributor-signer.p12</DistFile>
+    <DistPassword Condition="'$(DistPassword)'==''">tizenpkcs12passfordsigner</DistPassword>
+  </PropertyGroup>
+  <UsingTask TaskName="Sign" AssemblyFile="$(TizenSdkRoot)\tools\netstandard1.6\Tizen.NET.Build.Tasks.dll" />
+  <Target Name="SignWgt">
+    <Warning Condition="'$(AuthorPassword)'=='author_test' Or '$(DistPassword)'=='tizenpkcs12passfordsigner'" Text="Signing with default Tizen SDK test certificates (not suitable for retail TV boot autostart)." />
+    <Sign RootDir="$(RootDir)"
+          AuthorFile="$(AuthorFile)"
+          AuthorPassword="$(AuthorPassword)"
+          DistFile="$(DistFile)"
+          DistPassword="$(DistPassword)"
+          OutputSignedTpk="$(OutWgt)" />
+  </Target>
+</Project>

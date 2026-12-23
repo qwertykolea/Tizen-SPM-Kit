@@ -1,0 +1,17 @@
+<Project Sdk="Tizen.NET.Sdk/1.1.6">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>decrypt_spm.Service</AssemblyName>
+    <TargetFramework>tizen40</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Tizen.NET.API4" Version="4.0.1.14164" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\decrypt_spm.Core\decrypt_spm.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tizen SPM Kit — Samsung Smart TV</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpolygon points='24,3 43,13.5 43,34.5 24,45 5,34.5 5,13.5' fill='%2318243c' stroke='%2300f2fe' stroke-width='3'/%3E%3Crect x='16' y='21' width='16' height='14' rx='3.5' fill='%2300f2fe'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/app.css?v=__CSS_VER__">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">
+                <div class="brand-logo-wrap">
+                    <svg viewBox="0 0 40 40" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="shieldNeon" x1="8" y1="6" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#00e5ff" />
+                                <stop offset="100%" stop-color="#3b82f6" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="40" height="40" rx="10" fill="#0b1120" stroke="#1e293b" stroke-width="1.2" />
+                        <path d="M14.5 16.5V12.5C14.5 9.46 16.96 7 20 7C22.4 7 24.44 8.55 25.18 10.7" stroke="url(#shieldNeon)" stroke-width="2.2" stroke-linecap="round" />
+                        <path d="M11 17.2L20 14L29 17.2V23.2C29 28.4 25.1 32.5 20 34.2C14.9 32.5 11 28.4 11 23.2V17.2Z" fill="#0f172a" stroke="url(#shieldNeon)" stroke-width="2" stroke-linejoin="round" />
+                        <path d="M14 21H17M23 21H26M14.5 26H17.5M22.5 26H25.5" stroke="#00e5ff" stroke-width="1.1" stroke-opacity="0.65" stroke-linecap="round" />
+                        <circle cx="20" cy="22.3" r="2.1" fill="#00e5ff" />
+                        <path d="M19 24.1H21L21.5 28H18.5L19 24.1Z" fill="#00e5ff" />
+                    </svg>
+                </div>
+                <div class="brand-title">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h1>TIZEN SPM KIT</h1>
+                        <span id="header-app-version" class="badge badge-package" style="display: none;"></span>
+                        <button id="header-autostart-btn" class="badge badge-package" style="display: none; cursor: pointer; border: 1px solid var(--border-light); background: var(--surface);" title="Click to toggle TV boot autostart"></button>
+                        <button id="header-stop-service-btn" class="badge badge-package" style="display: none; cursor: pointer; border: 1px solid rgba(239,68,68,0.45); background: rgba(239,68,68,0.1); color: #f87171;" title="Stop background service on TV">⏹ Stop</button>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 2px;">
+                        <p id="header-tv-model">Samsung Smart TV • Hardware Engine</p>
+                        <span id="header-live-metrics" class="live-metrics" style="display: none;"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn-secondary" id="btn-toggle-info" style="white-space: nowrap;">ℹ️ TV Diagnostics</button>
+                <button class="btn-secondary" id="btn-toggle-drives" style="white-space: nowrap;">📺 TV Drives</button>
+                <button class="btn-secondary" id="btn-toggle-history" style="white-space: nowrap;">📜 History</button>
+            </div>
+        </header>
+
+        <div id="recovery-banner" style="display:none; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#fbbf24; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="recovery-banner-text"></span>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <a href="/api/logs/previous?raw=1" target="_blank" class="btn-secondary" style="padding:4px 10px; font-size:11px; text-decoration:none;">View Previous Log</a>
+                <button type="button" class="btn-secondary" id="btn-dismiss-recovery" style="padding:4px 8px; font-size:11px;">Dismiss</button>
+            </div>
+        </div>
+
+        <!-- 1. Decrypt Card -->
+        <div class="card">
+            <div class="card-header">
+                <h2 data-i18n="card_decrypt">⚡ Decrypt Package</h2>
+                <div class="format-switch-wrap">
+                    <span class="format-switch-label" data-i18n="label_output">Output:</span>
+                    <button type="button" class="format-switch" id="btn-remote-format" title="Switch upload decryption output format">
+                        <span class="fmt-opt active" data-fmt="zip">.ZIP</span>
+                        <span class="fmt-opt" data-fmt="wgt">.WGT</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop or select files or folders to decrypt">
+                <div class="dropzone-icon">📥</div>
+                <div class="dropzone-text" data-i18n="drop_title">Drop package (.tmg, .spm), .zip archive, or whole folder here</div>
+                <div class="dropzone-sub" data-i18n="drop_sub">auto-matches widget.license inside folders • or click to browse files</div>
+            </div>
+            <input type="file" id="file-input" class="file-inputs" multiple>
+            <input type="file" id="folder-input" class="file-inputs" webkitdirectory directory multiple>
+
+            <div class="file-list" id="selected-files-list"></div>
+            <div class="validation-banner" id="validation-banner"></div>
+
+            <div class="progress-bar-container" id="progress-container">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-msg" id="progress-msg"></div>
+
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <button class="btn" id="btn-remote-decrypt" disabled style="flex: 1;">
+                    <span data-i18n="btn_decrypt_dl">⚡ Decrypt &amp; Download</span>
+                </button>
+                <button type="button" class="btn-secondary btn-danger" id="btn-cancel-remote" style="display: none; padding: 12px 16px;" title="Cancel active decryption">
+                    ✕ Cancel
+                </button>
+                <button type="button" class="btn-secondary" id="btn-browse-folder" style="padding: 12px 14px;" title="Select a folder containing .tmg / .spm &amp; .license files">
+                    📁 Folder
+                </button>
+                <button type="button" class="btn-secondary" id="btn-inspect-upload" style="display: none; padding: 12px 16px;" title="Preview archive entries &amp; manifest">
+                    🔍 Inspect
+                </button>
+                <button class="btn-secondary" id="btn-clear-files" style="display: none; padding: 12px 18px;">
+                    Clear
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. TV Specs & Diagnostics Card (Structured & Categorized) -->
+        <div class="card" id="card-tv-info" style="display: none;">
+            <div class="card-header">
+                <h2>ℹ️ TV Hardware Specifications &amp; Diagnostics</h2>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <a href="/api/tv-info/export?format=json" class="btn-secondary" style="text-decoration: none; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" download>📥 Export JSON</a>
+                    <a href="/api/tv-info/export?format=txt" class="btn-secondary" style="text-decoration: none; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" download>📄 Export TXT</a>
+                    <button class="btn-secondary" id="btn-refresh-tv-info" style="padding: 6px 12px; font-size: 12px;">🔄 Refresh</button>
+                </div>
+            </div>
+
+            <!-- Category Navigation Tabs -->
+            <div class="diag-nav">
+                <button class="diag-tab-btn active" data-tab="all">📋 All Overview</button>
+                <button class="diag-tab-btn" data-tab="system">📺 TV Hardware & Platform</button>
+                <button class="diag-tab-btn" data-tab="devices">🔌 Connected Devices</button>
+                <button class="diag-tab-btn" data-tab="cpu">⚡ CPU & SoC</button>
+                <button class="diag-tab-btn" data-tab="memory">💾 Memory (RAM)</button>
+                <button class="diag-tab-btn" data-tab="storage">💽 Storage & Disks</button>
+                <button class="diag-tab-btn" data-tab="network">🌐 Network & Wi-Fi</button>
+                <button class="diag-tab-btn" data-tab="runtime">🛡️ DRM & Runtime</button>
+                <button class="diag-tab-btn" data-tab="apps">📱 Installed Apps</button>
+            </div>
+
+            <div id="diag-content">
+                <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px;">
+                    Loading live TV diagnostics...
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TV Drives Card (Optional) -->
+        <div class="card" id="card-tv-drives" style="display: none;">
+            <div class="card-header">
+                <h2>📺 TV Connected Storage Drives</h2>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <label style="font-size: 12px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                        <input type="checkbox" id="chk-show-internal"> Show Internal Partitions
+                    </label>
+                    <button class="btn-secondary" id="btn-refresh-storages">Refresh Drives</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="diag-table" id="storages-table">
+                    <thead>
+                        <tr>
+                            <th>Drive Name</th>
+                            <th>Type</th>
+                            <th>Free / Total Space</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="storages-tbody">
+                        <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Click Refresh to scan TV drives</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-header" style="margin-top: 12px;">
+                <h2>📦 Discovered Packages on TV Drive</h2>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <input type="search" id="tv-files-filter" class="diag-search-input" placeholder="Filter files..." style="width: 170px; padding: 5px 10px; font-size: 12px;">
+                    <label style="font-size: 12px; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                        <input type="checkbox" id="chk-show-all-files"> Show All Files
+                    </label>
+                    <button type="button" class="btn-secondary" id="btn-open-upload-usb" style="display: none;">⬆ Upload to USB</button>
+                    <div class="format-switch-wrap">
+                        <span class="format-switch-label">Output:</span>
+                        <button type="button" class="format-switch" id="btn-tv-format" title="Switch TV drive decryption output format">
+                            <span class="fmt-opt active" data-fmt="zip">.ZIP</span>
+                            <span class="fmt-opt" data-fmt="wgt">.WGT</span>
+                        </button>
+                    </div>
+                    <button class="btn-secondary" id="btn-decrypt-tv" disabled>Decrypt Selected</button>
+                    <button type="button" class="btn-secondary btn-danger" id="btn-cancel-tv" style="display: none;" title="Cancel active TV decryption">✕ Cancel</button>
+                </div>
+            </div>
+            <div id="tv-outputs-banner" class="tv-outputs-banner" style="display: none;"></div>
+            <div class="table-container">
+                <table class="diag-table" id="packages-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px;"><input type="checkbox" id="chk-all"></th>
+                            <th>File &amp; Full Path</th>
+                            <th>Size</th>
+                            <th>License</th>
+                            <th>Type / Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="packages-tbody">
+                        <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Select a drive above to scan</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3.5 Decryption History -->
+        <div class="card" id="history-section" style="display: none;">
+            <div class="card-header">
+                <h2>📜 Decryption History</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn-secondary" id="btn-refresh-history">Refresh</button>
+                    <button class="btn-secondary" id="btn-clear-history">Clear History</button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="diag-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Package</th>
+                            <th>Format</th>
+                            <th>Duration</th>
+                            <th>Status</th>
+                            <th>Output Size / Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody">
+                        <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No history recorded yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. TV Log Console -->
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 TV Engine Logs</h2>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <div id="log-level-filters" style="display:inline-flex; gap:4px;">
+                        <button type="button" class="btn-secondary log-filter-btn active" data-level="all" style="padding:4px 8px;font-size:11px;">All</button>
+                        <button type="button" class="btn-secondary log-filter-btn" data-level="err" style="padding:4px 8px;font-size:11px;">Errors</button>
+                        <button type="button" class="btn-secondary log-filter-btn" data-level="warn" style="padding:4px 8px;font-size:11px;">Warnings</button>
+                        <button type="button" class="btn-secondary log-filter-btn" data-level="drm" style="padding:4px 8px;font-size:11px;">DRM</button>
+                    </div>
+                    <input type="search" id="log-search-input" class="diag-search-input" placeholder="Filter logs..." style="width:140px; padding:4px 8px; font-size:11px;">
+                    <button class="btn-secondary" id="btn-export-logs" title="Export terminal logs as .log file">📥 Export .log</button>
+                    <button class="btn-secondary" id="btn-clear-logs" title="Clear terminal display">Clear</button>
+                </div>
+            </div>
+            <div class="terminal" id="terminal-logs">Connecting to TV engine...</div>
+        </div>
+    </div>
+
+    <!-- Archive Inspection Modal -->
+    <div id="inspect-modal" role="dialog" aria-modal="true" aria-labelledby="inspect-modal-title" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.82); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#0f172a; border:1px solid var(--border); border-radius:12px; width:100%; max-width:860px; max-height:86vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+                <div>
+                    <strong id="inspect-modal-title" style="color:var(--accent); font-size:15px;">Archive Preview</strong>
+                    <div id="inspect-modal-meta" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
+                </div>
+                <button type="button" class="btn-secondary" id="btn-close-inspect" style="padding:6px 12px; font-size:12px;">✕ Close</button>
+            </div>
+            <div style="padding:14px 18px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+                <div id="inspect-manifest-wrap" style="display:none;">
+                    <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:6px;">Manifest / Config Preview</div>
+                    <pre id="inspect-manifest-pre" style="background:#060911; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:11px; color:#cbd5e1; max-height:180px; overflow:auto; white-space:pre-wrap; margin:0;"></pre>
+                </div>
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                        <div style="font-size:12px; font-weight:600; color:var(--text-muted);" data-i18n="inspect_entries">Entries</div>
+                        <input type="search" id="inspect-search-input" class="diag-search-input" placeholder="🔍 Filter entries..." style="width:220px; padding:4px 10px; font-size:12px;">
+                    </div>
+                    <div class="table-container" style="max-height:300px;">
+                        <table class="diag-table">
+                            <thead>
+                                <tr>
+                                    <th>Path</th>
+                                    <th style="width:90px;">Size</th>
+                                    <th style="width:90px;">Packed</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inspect-entries-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete USB File Confirmation Modal -->
+    <div id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.82); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#0f172a; border:1px solid rgba(239,68,68,0.45); border-radius:12px; width:100%; max-width:520px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                <strong id="delete-modal-title" style="color:var(--error); font-size:15px;">🗑 Delete File from USB</strong>
+                <button type="button" class="btn-secondary" id="btn-close-delete" style="padding:5px 10px; font-size:12px;">✕</button>
+            </div>
+            <div style="padding:16px 18px; display:flex; flex-direction:column; gap:10px; font-size:13px;">
+                <div style="color:var(--text);">Are you sure you want to permanently delete <strong id="delete-modal-name"></strong>?</div>
+                <div id="delete-modal-path" style="background:#060911; border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-family:monospace; font-size:11px; color:var(--text-muted); word-break:break-all;"></div>
+                <div style="font-size:11px; color:var(--warning);">This action removes the file directly from the TV USB drive and cannot be undone.</div>
+            </div>
+            <div style="padding:12px 18px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn-secondary" id="btn-cancel-delete">Cancel</button>
+                <button type="button" class="btn-secondary btn-danger" id="btn-confirm-delete">🗑 Delete Permanently</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stop Background Service Confirmation Modal -->
+    <div id="stop-service-modal" role="dialog" aria-modal="true" aria-labelledby="stop-service-modal-title" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.82); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#0f172a; border:1px solid rgba(239,68,68,0.45); border-radius:12px; width:100%; max-width:500px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                <strong id="stop-service-modal-title" style="color:var(--error); font-size:15px;">⏹ Stop Background Service</strong>
+                <button type="button" class="btn-secondary" id="btn-close-stop-service" style="padding:5px 10px; font-size:12px;">✕</button>
+            </div>
+            <div style="padding:16px 18px; display:flex; flex-direction:column; gap:10px; font-size:13px;">
+                <div style="color:var(--text);">Stop the Tizen SPM Kit background service running on your Samsung TV?</div>
+                <div style="font-size:11px; color:var(--warning);">The Web UI (:8088) will become unavailable until you open Tizen SPM Kit again on the TV.</div>
+            </div>
+            <div style="padding:12px 18px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn-secondary" id="btn-cancel-stop-service">Cancel</button>
+                <button type="button" class="btn-secondary btn-danger" id="btn-confirm-stop-service">⏹ Stop Service</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive USB Upload Modal -->
+    <div id="upload-usb-modal" role="dialog" aria-modal="true" aria-labelledby="upload-usb-modal-title" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.82); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#0f172a; border:1px solid var(--border-light); border-radius:12px; width:100%; max-width:660px; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+            <div style="padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong id="upload-usb-modal-title" style="color:var(--accent); font-size:15px;">⬆ Upload Files to USB Drive</strong>
+                    <div id="upload-usb-drive-subtitle" style="font-size:11px; color:var(--text-muted); margin-top:2px;"></div>
+                </div>
+                <button type="button" class="btn-secondary" id="btn-close-upload-usb" style="padding:5px 10px; font-size:12px;">✕</button>
+            </div>
+            <div style="padding:14px 18px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+                <div class="upload-browser">
+                    <div class="upload-bar">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn-secondary" id="btn-upload-dir-up" style="padding:4px 10px; font-size:11px;">⬆ Up</button>
+                            <div id="upload-breadcrumbs" class="upload-breadcrumbs"></div>
+                        </div>
+                        <span id="upload-free-space" style="font-size:11px; color:var(--text-muted); font-variant-numeric:tabular-nums;"></span>
+                    </div>
+                    <div id="upload-dir-list" class="upload-dir-list"></div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="text" id="upload-new-folder-name" class="diag-search-input" placeholder="New subfolder name..." style="flex:1; padding:6px 10px; font-size:12px;">
+                        <button type="button" class="btn-secondary" id="btn-upload-create-folder" style="padding:6px 12px; font-size:12px;">+ New Folder</button>
+                    </div>
+                </div>
+
+                <div class="dropzone upload-dropzone" id="upload-usb-dropzone" role="button" tabindex="0">
+                    <div style="font-size:22px; margin-bottom:4px;">📤</div>
+                    <div style="font-size:13px; font-weight:600;">Drop files or folders here to upload to the selected USB folder</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">Preserves folder structure • Max 400 MB per upload batch</div>
+                </div>
+                <input type="file" id="upload-usb-file-input" class="file-inputs" multiple>
+                <input type="file" id="upload-usb-folder-input" class="file-inputs" webkitdirectory directory multiple>
+
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="btn-secondary" id="btn-upload-pick-files" style="padding:6px 12px; font-size:12px;">📄 Select Files</button>
+                        <button type="button" class="btn-secondary" id="btn-upload-pick-folder" style="padding:6px 12px; font-size:12px;">📁 Select Folder</button>
+                    </div>
+                    <label style="font-size:12px; color:var(--text-muted); cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <input type="checkbox" id="chk-upload-overwrite" checked> Overwrite existing files
+                    </label>
+                </div>
+
+                <div id="upload-selected-list" class="upload-file-summary"></div>
+                <div class="progress-bar-container" id="upload-progress-wrap">
+                    <div class="progress-bar-fill" id="upload-progress-fill"></div>
+                </div>
+                <div id="upload-progress-msg" class="progress-msg"></div>
+            </div>
+            <div style="padding:12px 18px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <button type="button" class="btn-secondary" id="btn-upload-clear" style="display:none;">Clear Selection</button>
+                <div style="display:flex; gap:10px; margin-left:auto;">
+                    <button type="button" class="btn-secondary" id="btn-cancel-upload-usb">Cancel</button>
+                    <button type="button" class="btn" id="btn-confirm-upload-usb" disabled style="padding:8px 18px; font-size:13px;">⬆ Upload to Folder</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js?v=__JS_VER__" defer></script>
+</body>
+</html>

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Tizen SPM Kit</title>
+<!--
+  TV UI for Tizen SPM Kit.
+  Written in strict ES5 for compatibility with Tizen 4.0+ WebKit / Chromium engines.
+  Unified with the Web UI API (/api/status, /api/tv-info, /api/storages, /api/scan, /api/metrics, /api/logs).
+-->
+<script src="$WEBAPIS/webapis/webapis.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; background: #090d16; color: #f1f5f9; font-family: "SamsungOne", Roboto, Arial, sans-serif; overflow: hidden; }
+  .app { padding: 22px 56px; height: 1080px; position: relative; }
+
+  /* Header */
+  .header { height: 142px; background: #111827; border: 2px solid #1e293b; border-radius: 14px; padding: 14px 26px; position: relative; margin-bottom: 12px; overflow: hidden; }
+  .h-left { float: left; width: 880px; overflow: hidden; }
+  .h-title { font-size: 36px; font-weight: bold; color: #00e5ff; letter-spacing: 0.8px; line-height: 1.1; white-space: nowrap; }
+  .h-ver { display: inline-block; font-size: 16px; font-weight: bold; color: #00e5ff; background: #17223b; border: 2px solid #2c3e5d; border-radius: 8px; padding: 3px 10px; margin-left: 10px; vertical-align: middle; letter-spacing: 0; }
+  .h-fw { font-size: 18px; color: #94a3b8; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-metrics { margin-top: 12px; font-size: 20px; font-weight: bold; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .m-chip { display: inline-block; background: #161f33; border: 1px solid #2c3e5d; border-radius: 8px; padding: 3px 12px; margin-right: 10px; vertical-align: middle; text-align: left; }
+  .m-chip-cpu { width: 132px; }
+  .m-chip-ram { width: 326px; }
+  .m-chip-time { width: 118px; text-align: center; color: #cbd5e1; font-weight: normal; margin-right: 0; }
+  .m-lbl { color: #94a3b8; font-weight: normal; margin-right: 6px; }
+  .m-val { color: #10b981; }
+  .m-mb { color: #00e5ff; margin-left: 6px; font-weight: normal; }
+
+  .h-right { float: right; text-align: right; margin-right: 134px; max-width: 740px; overflow: hidden; }
+  .h-url { font-size: 27px; font-weight: bold; color: #10b981; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .h-meta { font-size: 17px; color: #cbd5e1; margin-top: 8px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qr-box { position: absolute; top: 12px; right: 14px; width: 118px; height: 118px; background: #fff; border-radius: 8px; padding: 5px; }
+  .qr-box img { width: 108px; height: 108px; display: block; }
+  .clr { clear: both; }
+
+  /* Storages & Actions */
+  .bar { position: relative; margin-bottom: 12px; white-space: nowrap; overflow: hidden; width: 1808px; }
+  .pill { display: inline-block; padding: 10px 15px; margin-right: 10px; font-size: 19px; background: #17223b; border: 2px solid #2c3e5d; border-radius: 10px; color: #e2e8f0; }
+  .pill.sel { border-color: #10b981; color: #10b981; font-weight: bold; }
+  .pill.fmt { border-color: #00e5ff; color: #00e5ff; font-weight: bold; }
+  .pill.cancel { border-color: #ef4444; color: #fca5a5; background: #2a141a; font-weight: bold; }
+  .pill.focused { background: #00e5ff; border-color: #7df3ff; color: #090d16; font-weight: bold; }
+  .pill.cancel.focused { background: #ef4444; border-color: #fca5a5; color: #ffffff; }
+
+  /* Packages List (Two-line rows with full package & license paths) */
+  .main-grid { height: 430px; margin-bottom: 12px; }
+  .pkg-box { background: #111827; border: 2px solid #1e293b; border-radius: 14px; padding: 12px 20px; height: 430px; overflow: hidden; }
+  .box-title { font-size: 20px; color: #94a3b8; margin-bottom: 10px; height: 26px; line-height: 26px; }
+  .box-title span { color: #00e5ff; font-weight: bold; }
+  .pkg-row { height: 82px; padding: 10px 16px; margin-bottom: 8px; background: #161f33; border: 2px solid #1e293b; border-radius: 10px; overflow: hidden; }
+  .pkg-row.focused { border-color: #00e5ff; background: #1a2b47; }
+  .pkg-top { height: 30px; line-height: 30px; font-size: 20px; white-space: nowrap; overflow: hidden; }
+  .pkg-chk { display: inline-block; width: 46px; color: #10b981; font-weight: bold; }
+  .pkg-chk.ro { color: #64748b; font-size: 16px; }
+  .pkg-name { display: inline-block; width: 1522px; overflow: hidden; text-overflow: ellipsis; vertical-align: top; color: #f1f5f9; }
+  .pkg-size { float: right; font-size: 18px; color: #cbd5e1; font-weight: bold; }
+  .pkg-sub { height: 26px; line-height: 26px; padding-left: 46px; margin-top: 2px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pkg-sub.ok { color: #10b981; }
+  .pkg-sub.arch { color: #00e5ff; }
+  .pkg-sub.bad { color: #f59e0b; }
+  .pkg-sub.file { color: #94a3b8; }
+
+  /* Console (8 clean lines, zero bottom clipping, syntax highlighted) */
+  .console { height: 266px; background: #070a11; border: 2px solid #1e293b; border-radius: 14px; padding: 14px 18px; font-family: monospace; font-size: 18px; line-height: 28px; color: #cbd5e1; overflow: hidden; }
+  .log-line { height: 28px; line-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 6px; border-left: 3px solid transparent; }
+  .log-line-err { color: #fecaca; border-left-color: #ef4444; }
+  .log-line-warn { color: #fde68a; border-left-color: #f59e0b; }
+  .log-line-ok { color: #a7f3d0; border-left-color: #10b981; }
+  .log-line-cancel { color: #fdba74; border-left-color: #f97316; }
+  .log-ts { color: #64748b; }
+  .log-tag { color: #38bdf8; font-weight: bold; }
+  .log-tag-err { color: #f87171; font-weight: bold; }
+  .log-tag-warn { color: #fbbf24; font-weight: bold; }
+  .log-tag-ok { color: #34d399; font-weight: bold; }
+  .log-tag-prog { color: #22d3ee; font-weight: bold; }
+  .log-tag-sys { color: #a78bfa; font-weight: bold; }
+  .log-tag-cancel { color: #fb923c; font-weight: bold; }
+  .log-path { color: #7dd3fc; }
+  .log-ext { color: #fcd34d; font-weight: bold; }
+
+  .hints { margin-top: 10px; height: 24px; line-height: 24px; font-size: 18px; color: #64748b; text-align: center; }
+
+  /* Exit Modal */
+  .modal-bg { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: rgba(5, 8, 14, 0.88); z-index: 20; }
+  .modal-bg.on { display: block; }
+  .modal { position: absolute; top: 300px; left: 510px; width: 900px; background: #111827; border: 2px solid #2c3e5d; border-radius: 16px; padding: 30px 36px; }
+  .modal h2 { font-size: 30px; color: #00e5ff; margin-bottom: 10px; }
+  .modal p { font-size: 20px; color: #94a3b8; margin-bottom: 22px; }
+  .m-opt { padding: 18px 22px; margin-bottom: 12px; background: #17223b; border: 2px solid #2c3e5d; border-radius: 10px; font-size: 23px; }
+  .m-opt.focused { background: #00e5ff; border-color: #7df3ff; color: #090d16; font-weight: bold; }
+  .m-opt-danger { border-color: #7f1d1d; color: #fca5a5; }
+  .m-opt-danger.focused { background: #ef4444; border-color: #fca5a5; color: #ffffff; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="h-left">
+      <div class="h-title">TIZEN SPM KIT <span class="h-ver" id="h-ver">v--</span></div>
+      <div class="h-fw" id="h-fw">Samsung Smart TV</div>
+      <div class="h-metrics">
+        <span class="m-chip m-chip-cpu"><span class="m-lbl">CPU</span><span class="m-val" id="m-cpu">--%</span></span><span class="m-chip m-chip-ram"><span class="m-lbl">RAM</span><span class="m-val" id="m-ram">--%</span><span class="m-mb" id="m-ram-mb">(--/-- MB)</span></span><span class="m-chip m-chip-time" id="m-time">--:--:--</span>
+      </div>
+    </div>
+    <div class="h-right">
+      <div class="h-url" id="h-url">http://127.0.0.1:8088</div>
+      <div class="h-meta" id="h-meta">OS: --<br>Autostart: --</div>
+    </div>
+    <div class="qr-box"><img id="qr-img" alt="QR"></div>
+    <div class="clr"></div>
+  </div>
+
+  <div class="bar" id="storages-bar"></div>
+  <div class="bar" id="actions-bar"></div>
+
+  <div class="main-grid">
+    <div class="pkg-box">
+      <div class="box-title">Packages &amp; Archives (<span id="pkg-count">0</span>)</div>
+      <div id="pkg-list"></div>
+    </div>
+  </div>
+
+  <div id="tv-prog-wrap" style="display:none;height:6px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;margin-bottom:8px;">
+    <div id="tv-prog-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#00e5ff,#3b82f6);transition:width 0.25s ease;"></div>
+  </div>
+  <div class="console" id="console"></div>
+  <div class="hints" id="tv-hints">D-Pad: Navigate &bull; OK: Select / Run &bull; Red: Format / Cancel &bull; Play/Green: Decrypt &bull; Yellow: Select All &bull; Blue: Show Internal &bull; Return: Exit</div>
+
+  <div class="modal-bg" id="exit-modal">
+    <div class="modal">
+      <h2>Tizen SPM Kit</h2>
+      <p>Choose whether to keep the HTTP server (:8088) running in background or stop the service completely.</p>
+      <div class="m-opt focused" id="m-min">Close Window (Keep Running in Background)</div>
+      <div class="m-opt m-opt-danger" id="m-stop">Stop Service &amp; Exit</div>
+      <div class="m-opt" id="m-cancel">Cancel</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var SERVICE_ID = 'tizenspmkt.SpmService';
+  var PORT = 8088;
+  var baseUrl = 'http://127.0.0.1:' + PORT;
+
+  var section = 1; // 0: storages, 1: actions, 2: packages
+  var storageIdx = 0;
+  var actionIdx = 0;
+  var pkgIdx = 0;
+  var pkgScroll = 0;
+  var VISIBLE_PKGS = 4;
+  var VISIBLE_LOGS = 8;
+
+  var storages = [];
+  var items = [];
+  var selectedPaths = {};
+  var showInternal = false;
+  var showAllFiles = false;
+  var otherFilesTruncated = false;
+  var modalOpen = false;
+  var modalIdx = 0;
+  var serviceReady = false;
+  var autostartEnabled = true;
+  var appVersion = '--';
+  var outputFormat = 'zip';
+  var tvInfoCache = null;
+  var isDecrypting = false;
+  var isCancelling = false;
+  var localAlert = '';
+  var localAlertUntil = 0;
+  var scanGen = 0;
+  var metricsInFlight = false;
+  var logsInFlight = false;
+  var lastLogSeq = 0;
+  var cachedLogLines = [];
+  var wakeAttempts = 0;
+  var MAX_WAKE_ATTEMPTS = 15;
+  var lastQrUrl = '';
+
+  var actions = [
+    { id: 'decrypt', label: 'Decrypt Selected' },
+    { id: 'format', label: 'Output: ZIP' },
+    { id: 'all', label: 'Select All' },
+    { id: 'internal', label: 'Show Internal' },
+    { id: 'allfiles', label: 'Show All Files' },
+    { id: 'refresh', label: 'Refresh Drives' },
+    { id: 'autostart', label: 'Autostart: ON' },
+    { id: 'exit', label: 'Minimize / Exit' }
+  ];
+
+  function registerTvKeys() {
+    var keys = ['ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue', 'MediaPlay', 'MediaPause', 'MediaPlayPause'];
+    try {
+      if (window.tizen && tizen.tvinputdevice) {
+        if (tizen.tvinputdevice.registerKeyBatch) {
+          tizen.tvinputdevice.registerKeyBatch(keys);
+          return;
+        }
+        if (tizen.tvinputdevice.registerKey) {
+          for (var i = 0; i < keys.length; i++) {
+            try { tizen.tvinputdevice.registerKey(keys[i]); } catch (e1) {}
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function getTvIp() {
+    try {
+      if (window.webapis && webapis.network && webapis.network.getIp) {
+        var ip = webapis.network.getIp();
+        if (ip && ip !== '0.0.0.0' && ip !== '127.0.0.1') return ip;
+      }
+    } catch (e) {}
+    if (tvInfoCache && tvInfoCache.activeIps) {
+      var parts = String(tvInfoCache.activeIps).split(',');
+      for (var i = 0; i < parts.length; i++) {
+        var cand = parts[i].replace(/^\s+|\s+$/g, '');
+        if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(cand) && cand.indexOf('127.') !== 0 && cand.indexOf('169.254.') !== 0) {
+          return cand;
+        }
+      }
+    }
+    return '';
+  }
+
+  function updateQrAndUrl(ip) {
+    var displayUrl = ip ? ('http://' + ip + ':' + PORT) : baseUrl;
+    document.getElementById('h-url').textContent = displayUrl;
+    var qrSrc = ip
+      ? (baseUrl + '/api/qr?url=' + encodeURIComponent(displayUrl) + '&_=' + Date.now())
+      : (baseUrl + '/api/qr?_=' + Date.now());
+    if (displayUrl !== lastQrUrl) {
+      lastQrUrl = displayUrl;
+      document.getElementById('qr-img').src = qrSrc;
+    }
+  }
+
+  function req(method, path, body, cb, timeoutMs) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open(method, baseUrl + path + (path.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now(), true);
+      x.timeout = timeoutMs || 8000;
+      if (body) x.setRequestHeader('Content-Type', 'application/json');
+      x.onload = function () { cb(null, x.status, x.responseText || ''); };
+      x.onerror = x.ontimeout = function () { cb('unreachable / timeout'); };
+      x.send(body || null);
+    } catch (e) {
+      cb(e && e.message ? e.message : 'request error');
+    }
+  }
+
+  function formatSize(bytes) {
+    if (!bytes || bytes <= 0) return '0 B';
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+    if (bytes >= 1024) return Math.round(bytes / 1024) + ' KB';
+    return bytes + ' B';
+  }
+
+  function createLogLineEl(rawLine) {
+    var line = String(rawLine || '');
+    var d = document.createElement('div');
+    var lineCls = 'log-line';
+    var lower = line.toLowerCase();
+    if (lower.indexOf('error]') >= 0 || lower.indexOf('[fatal') >= 0 || lower.indexOf('failed') >= 0 || lower.indexOf('denied') >= 0 || lower.indexOf('exception') >= 0) {
+      lineCls += ' log-line-err';
+    } else if (lower.indexOf('[cancelled]') >= 0 || lower.indexOf('cancelled') >= 0) {
+      lineCls += ' log-line-cancel';
+    } else if (lower.indexOf('warning') >= 0 || lower.indexOf('[recovery]') >= 0) {
+      lineCls += ' log-line-warn';
+    } else if (lower.indexOf('100%]') >= 0 || lower.indexOf('done:') >= 0 || lower.indexOf('successfully') >= 0 || lower.indexOf('decrypted on tv') >= 0) {
+      lineCls += ' log-line-ok';
+    }
+    d.className = lineCls;
+
+    var tokenRe = /(\[\d{2}:\d{2}:\d{2}\]|\[[^\]]+\]|(?:\/[A-Za-z0-9._\-\/ ()]+(?:\.(?:spm|tmg|zip|wgt|license|log|json|xml))?)|\b[A-Za-z0-9._-]+\.(?:spm|tmg|zip|wgt|license)\b)/gi;
+    var lastIdx = 0;
+    var m;
+    while ((m = tokenRe.exec(line)) !== null) {
+      if (m.index > lastIdx) {
+        d.appendChild(document.createTextNode(line.slice(lastIdx, m.index)));
+      }
+      var tok = m[0];
+      var span = document.createElement('span');
+      if (/^\[\d{2}:\d{2}:\d{2}\]$/.test(tok)) {
+        span.className = 'log-ts';
+      } else if (tok.charAt(0) === '[' && tok.charAt(tok.length - 1) === ']') {
+        var tl = tok.toLowerCase();
+        if (tl.indexOf('error') >= 0 || tl.indexOf('fatal') >= 0) span.className = 'log-tag-err';
+        else if (tl.indexOf('cancel') >= 0) span.className = 'log-tag-cancel';
+        else if (tl.indexOf('warn') >= 0 || tl.indexOf('recovery') >= 0) span.className = 'log-tag-warn';
+        else if (tl.indexOf('progress:') >= 0) span.className = tl.indexOf('100%') >= 0 ? 'log-tag-ok' : 'log-tag-prog';
+        else if (tl.indexOf('service') >= 0 || tl.indexOf('http') >= 0 || tl.indexOf('autostart') >= 0) span.className = 'log-tag-sys';
+        else span.className = 'log-tag';
+      } else if (tok.charAt(0) === '/') {
+        span.className = 'log-path';
+      } else {
+        span.className = 'log-ext';
+      }
+      span.appendChild(document.createTextNode(tok));
+      d.appendChild(span);
+      lastIdx = tokenRe.lastIndex;
+    }
+    if (lastIdx < line.length) {
+      d.appendChild(document.createTextNode(line.slice(lastIdx)));
+    }
+    return d;
+  }
+
+  function appendLocalLog(msg) {
+    localAlert = msg;
+    localAlertUntil = Date.now() + 8000;
+    var el = document.getElementById('console');
+    el.appendChild(createLogLineEl(msg));
+    while (el.childNodes.length > VISIBLE_LOGS) el.removeChild(el.firstChild);
+  }
+
+  function isUsbStorage(s) {
+    return s && s.deviceType === 1;
+  }
+
+  function activeStorages() {
+    var list = [];
+    for (var i = 0; i < storages.length; i++) {
+      if (showInternal || isUsbStorage(storages[i])) list.push(storages[i]);
+    }
+    return list;
+  }
+
+  function renderStorages() {
+    var bar = document.getElementById('storages-bar');
+    bar.innerHTML = '';
+    var list = activeStorages();
+    if (list.length === 0 && section === 0) section = 1;
+    if (storageIdx >= list.length) storageIdx = Math.max(0, list.length - 1);
+    var activeEl = null;
+    for (var j = 0; j < list.length; j++) {
+      var s = list[j];
+      var cls = 'pill' + (j === storageIdx ? ' sel' : '') + (section === 0 && j === storageIdx ? ' focused' : '');
+      var div = document.createElement('div');
+      div.className = cls;
+      var freeMb = Math.round((s.availableSizeBytes || 0) / 1048576);
+      div.textContent = (s.displayName || s.rootPath) + ' (' + freeMb + ' MB free)';
+      bar.appendChild(div);
+      if (j === storageIdx) activeEl = div;
+    }
+    if (list.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'pill';
+      empty.textContent = 'No USB drives detected (Press Blue for Show Internal)';
+      bar.appendChild(empty);
+    }
+    if (activeEl) {
+      var rightEdge = activeEl.offsetLeft + activeEl.offsetWidth;
+      var viewW = bar.clientWidth || 1808;
+      if (rightEdge > bar.scrollLeft + viewW) {
+        bar.scrollLeft = rightEdge - viewW + 24;
+      } else if (activeEl.offsetLeft < bar.scrollLeft) {
+        bar.scrollLeft = Math.max(0, activeEl.offsetLeft - 24);
+      }
+    } else {
+      bar.scrollLeft = 0;
+    }
+  }
+
+  function renderActions() {
+    var bar = document.getElementById('actions-bar');
+    bar.innerHTML = '';
+    for (var i = 0; i < actions.length; i++) {
+      var div = document.createElement('div');
+      var cls = 'pill' +
+        (actions[i].id === 'format' ? ' fmt' : '') +
+        (actions[i].id === 'decrypt' && isDecrypting ? ' cancel' : '') +
+        (section === 1 && i === actionIdx ? ' focused' : '');
+      div.className = cls;
+      div.textContent = actions[i].label;
+      bar.appendChild(div);
+    }
+  }
+
+  function renderPackages() {
+    var box = document.getElementById('pkg-list');
+    document.getElementById('pkg-count').textContent = String(items.length) + (otherFilesTruncated ? '+' : '');
+    box.innerHTML = '';
+    if (items.length === 0 && section === 2) {
+      section = 1;
+      renderActions();
+    }
+    if (pkgIdx >= items.length) pkgIdx = Math.max(0, items.length - 1);
+    if (pkgIdx < pkgScroll) pkgScroll = pkgIdx;
+    if (pkgIdx >= pkgScroll + VISIBLE_PKGS) pkgScroll = pkgIdx - VISIBLE_PKGS + 1;
+
+    var end = Math.min(items.length, pkgScroll + VISIBLE_PKGS);
+    for (var i = pkgScroll; i < end; i++) {
+      var p = items[i];
+      var row = document.createElement('div');
+      row.className = 'pkg-row' + (section === 2 && i === pkgIdx ? ' focused' : '');
+
+      var top = document.createElement('div');
+      top.className = 'pkg-top';
+
+      var chkSpan = document.createElement('span');
+      if (p.isOtherFile) {
+        chkSpan.className = 'pkg-chk ro';
+        chkSpan.textContent = String(p.extension || '').toLowerCase() === '.license' ? 'LIC' : '---';
+      } else {
+        chkSpan.className = 'pkg-chk';
+        chkSpan.textContent = selectedPaths[p.filePath] ? '[x]' : '[ ]';
+      }
+
+      var nameSpan = document.createElement('span');
+      nameSpan.className = 'pkg-name';
+      nameSpan.textContent = p.filePath || p.fileName;
+
+      var sizeSpan = document.createElement('span');
+      sizeSpan.className = 'pkg-size';
+      sizeSpan.textContent = formatSize(p.sizeBytes);
+
+      top.appendChild(chkSpan);
+      top.appendChild(nameSpan);
+      top.appendChild(sizeSpan);
+
+      var sub = document.createElement('div');
+      if (p.isOtherFile) {
+        var extUp = String(p.extension || '').replace(/^\./, '').toUpperCase();
+        sub.className = 'pkg-sub file';
+        sub.textContent = extUp === 'LICENSE' ? 'License file (download via Web UI)' : ('File' + (extUp ? ' (' + extUp + ')' : ''));
+      } else if (p.isArchive) {
+        sub.className = 'pkg-sub arch';
+        sub.textContent = 'Archive (' + String(p.extension || '.zip').toUpperCase() + ')';
+      } else if (p.matchedLicense) {
+        sub.className = 'pkg-sub ok';
+        sub.textContent = p.matchedLicense.filePath || p.matchedLicense.fileName;
+      } else {
+        sub.className = 'pkg-sub bad';
+        sub.textContent = 'No License';
+      }
+
+      row.appendChild(top);
+      row.appendChild(sub);
+      box.appendChild(row);
+    }
+  }
+
+  function renderAll() {
+    renderStorages();
+    renderActions();
+    renderPackages();
+  }
+
+  function scanCurrentStorage() {
+    var list = activeStorages();
+    if (list.length === 0) { items = []; otherFilesTruncated = false; renderPackages(); return; }
+    var target = list[Math.min(storageIdx, list.length - 1)];
+    var myGen = ++scanGen;
+    var scanUrl = '/api/scan?path=' + encodeURIComponent(target.rootPath) + (showAllFiles ? '&all=1' : '');
+    req('GET', scanUrl, null, function (err, st, text) {
+      if (myGen !== scanGen) return;
+      if (err || st !== 200) {
+        items = [];
+        otherFilesTruncated = false;
+        pkgIdx = 0;
+        pkgScroll = 0;
+        renderPackages();
+        appendLocalLog('Scan failed (' + (err ? err : ('HTTP ' + st)) + '): ' + (target.rootPath || ''));
+        return;
+      }
+      try {
+        var d = JSON.parse(text);
+        var combined = [];
+        var pkgs = d.packages || [];
+        for (var i = 0; i < pkgs.length; i++) {
+          pkgs[i].isArchive = false;
+          pkgs[i].isOtherFile = false;
+          combined.push(pkgs[i]);
+        }
+        var archs = d.archives || [];
+        for (var j = 0; j < archs.length; j++) {
+          archs[j].isArchive = true;
+          archs[j].isOtherFile = false;
+          combined.push(archs[j]);
+        }
+        var others = d.otherFiles || [];
+        for (var k = 0; k < others.length; k++) {
+          others[k].isArchive = false;
+          others[k].isOtherFile = true;
+          combined.push(others[k]);
+        }
+        otherFilesTruncated = !!d.otherFilesTruncated;
+        items = combined;
+        pkgIdx = 0;
+        pkgScroll = 0;
+        renderPackages();
+      } catch (e) {
+        items = [];
+        otherFilesTruncated = false;
+        renderPackages();
+      }
+    }, 30000);
+  }
+
+  function loadStorages() {
+    if (!serviceReady) {
+      wakeAttempts = 0;
+      ensureService();
+      return;
+    }
+    req('GET', '/api/storages', null, function (err, st, text) {
+      if (err || st !== 200) {
+        appendLocalLog('Failed to load drives (' + (err ? err : ('HTTP ' + st)) + ')');
+        return;
+      }
+      try {
+        storages = JSON.parse(text) || [];
+        renderStorages();
+        scanCurrentStorage();
+      } catch (e) {}
+    });
+  }
+
+  function renderHeaderMeta() {
+    var d = tvInfoCache;
+    var mn = d ? (d.exactModelName || d.modelName || 'Samsung Smart TV') : '--';
+    var diag = (d && d.displayDiagonal) ? (' \u2022 ' + d.displayDiagonal) : '';
+    var fw = d ? (d.firmwareVersion || (d.systemSettings && d.systemSettings.firmwareVersion) || '--') : '--';
+    var os = (d && d.platformVersion) ? d.platformVersion.split('\n')[0].replace(/^Tizen\d+\/TV/i, 'Tizen') : 'Tizen';
+    var sn = (d && d.systemSettings && d.systemSettings.serialNumber) ? String(d.systemSettings.serialNumber).replace(/^\s+|\s+$/g, '') : '';
+
+    document.getElementById('h-ver').textContent = 'v' + appVersion;
+    document.getElementById('h-fw').textContent = mn + diag + ' \u2022 FW: ' + fw;
+
+    var autoText = autostartEnabled ? 'ON' : 'OFF';
+
+    var metaEl = document.getElementById('h-meta');
+    metaEl.innerHTML = '';
+    metaEl.appendChild(document.createTextNode('OS: ' + os));
+    if (sn) {
+      metaEl.appendChild(document.createElement('br'));
+      metaEl.appendChild(document.createTextNode('SN: ' + sn));
+    }
+    metaEl.appendChild(document.createElement('br'));
+    metaEl.appendChild(document.createTextNode('Autostart: ' + autoText));
+  }
+
+  function updateButtonsText() {
+    for (var i = 0; i < actions.length; i++) {
+      if (actions[i].id === 'decrypt') {
+        actions[i].label = isDecrypting ? (isCancelling ? 'Cancelling...' : 'Cancel Decrypt') : 'Decrypt Selected';
+      } else if (actions[i].id === 'format') {
+        actions[i].label = 'Output: ' + outputFormat.toUpperCase();
+      } else if (actions[i].id === 'autostart') {
+        actions[i].label = 'Autostart: ' + (autostartEnabled ? 'ON' : 'OFF');
+      } else if (actions[i].id === 'internal') {
+        actions[i].label = showInternal ? 'Hide Internal' : 'Show Internal';
+      } else if (actions[i].id === 'allfiles') {
+        actions[i].label = showAllFiles ? 'Packages Only' : 'Show All Files';
+      }
+    }
+    renderActions();
+  }
+
+  function loadHeaderInfo() {
+    var ip = getTvIp();
+    updateQrAndUrl(ip);
+
+    req('GET', '/api/status', null, function (err, st, text) {
+      if (!err && st === 200) {
+        try {
+          var s = JSON.parse(text);
+          appVersion = s.version || '--';
+          autostartEnabled = s.autostartEnabled !== false;
+          updateButtonsText();
+          renderHeaderMeta();
+        } catch (e) {}
+      }
+    });
+
+    req('GET', '/api/tv-info?summary=1', null, function (err, st, text) {
+      if (!err && st === 200) {
+        try {
+          tvInfoCache = JSON.parse(text);
+          renderHeaderMeta();
+          var resolvedIp = getTvIp();
+          if (resolvedIp) updateQrAndUrl(resolvedIp);
+        } catch (e) {}
+      }
+    });
+  }
+
+  function pollMetricsAndLogs() {
+    if (!serviceReady || document.hidden) return;
+
+    if (!metricsInFlight) {
+      metricsInFlight = true;
+      req('GET', '/api/metrics', null, function (err, st, text) {
+        metricsInFlight = false;
+        if (!err && st === 200) {
+          try {
+            var m = JSON.parse(text);
+            var cpuNum = String(m.cpuUsagePercent || '--').replace('%', '').replace(/^\s+|\s+$/g, '');
+            var hasRam = m.totalRamMb && m.totalRamMb > 0;
+            var ramNum = hasRam ? String(m.ramUsedPercent) : '--';
+            document.getElementById('m-cpu').textContent = (cpuNum || '--') + '%';
+            document.getElementById('m-ram').textContent = ramNum + '%';
+            document.getElementById('m-ram-mb').textContent = hasRam ? ('(' + m.usedRamMb + '/' + m.totalRamMb + ' MB)') : '(--/-- MB)';
+          } catch (e) {}
+        }
+      });
+    }
+
+    if (!logsInFlight) {
+      logsInFlight = true;
+      req('GET', '/api/logs?since=' + lastLogSeq, null, function (err, st, text) {
+        logsInFlight = false;
+        if (!err && st === 200) {
+          try {
+            var payload = JSON.parse(text);
+            var newLines = Array.isArray(payload) ? payload : (payload && payload.lines ? payload.lines : []);
+            if (payload && typeof payload.seq === 'number') {
+              lastLogSeq = payload.seq;
+            }
+            if (newLines.length > 0) {
+              for (var n = 0; n < newLines.length; n++) {
+                cachedLogLines.push(newLines[n]);
+                var pm = String(newLines[n]).match(/\[Progress:\s*(\d+)%\]/i);
+                if (pm) {
+                  var pctVal = Math.max(0, Math.min(100, parseInt(pm[1], 10)));
+                  var pw = document.getElementById('tv-prog-wrap');
+                  var pf = document.getElementById('tv-prog-fill');
+                  if (pw && pf) {
+                    pw.style.display = 'block';
+                    pf.style.width = pctVal + '%';
+                    if (pctVal >= 100) {
+                      setTimeout(function () { if (!isDecrypting && pw) pw.style.display = 'none'; }, 3000);
+                    }
+                  }
+                }
+              }
+              if (cachedLogLines.length > VISIBLE_LOGS) {
+                cachedLogLines = cachedLogLines.slice(cachedLogLines.length - VISIBLE_LOGS);
+              }
+              var el = document.getElementById('console');
+              el.innerHTML = '';
+              for (var i = 0; i < cachedLogLines.length; i++) {
+                el.appendChild(createLogLineEl(cachedLogLines[i]));
+              }
+              if (localAlert && Date.now() < localAlertUntil) {
+                el.appendChild(createLogLineEl(localAlert));
+              }
+            }
+          } catch (e) {}
+        }
+      });
+    }
+  }
+
+  function cancelDecryption() {
+    if (!isDecrypting || isCancelling) return;
+    isCancelling = true;
+    updateButtonsText();
+    appendLocalLog('[Cancelled] Requesting cancellation...');
+    req('POST', '/api/decrypt/cancel', '{}', function () {
+      pollMetricsAndLogs();
+    });
+  }
+
+  function startDecryption() {
+    if (isDecrypting) { cancelDecryption(); return; }
+    var paths = [];
+    for (var i = 0; i < items.length; i++) {
+      if (selectedPaths[items[i].filePath]) paths.push(items[i].filePath);
+    }
+    if (paths.length === 0 && items[pkgIdx]) paths.push(items[pkgIdx].filePath);
+    if (paths.length === 0) { appendLocalLog('No package or archive selected for decryption.'); return; }
+
+    isDecrypting = true;
+    isCancelling = false;
+    updateButtonsText();
+    appendLocalLog('Decrypting ' + paths.length + ' item(s) as .' + outputFormat.toUpperCase() + '...');
+
+    req('POST', '/api/decrypt-tv', JSON.stringify({ paths: paths, format: outputFormat }), function (err, st, text) {
+      isDecrypting = false;
+      isCancelling = false;
+      updateButtonsText();
+      if (err) {
+        appendLocalLog('Decrypt request failed: ' + err);
+        return;
+      }
+      if (st !== 200) {
+        appendLocalLog('Decrypt error (HTTP ' + st + '): ' + (text || 'Unknown error'));
+        return;
+      }
+      try {
+        var d = JSON.parse(text || '{}');
+        if (d.cancelled) {
+          appendLocalLog('[Cancelled] Decryption cancelled (' + (d.decryptedCount || 0) + '/' + (d.totalRequested || paths.length) + ' completed).');
+          scanCurrentStorage();
+        } else if (d.success) {
+          selectedPaths = {};
+          var msg = 'Done: decrypted ' + (d.decryptedCount || 0) + ' of ' + (d.totalRequested || paths.length) + ' item(s).';
+          if (d.errors && d.errors.length > 0) {
+            msg += ' Warnings: ' + d.errors.join('; ');
+          }
+          appendLocalLog(msg);
+          scanCurrentStorage();
+        } else {
+          var errMsg = (d.errors && d.errors.length > 0) ? d.errors.join('; ') : 'Decryption failed';
+          appendLocalLog('Failed: ' + errMsg);
+        }
+      } catch (e) {
+        appendLocalLog('Decrypt completed (HTTP ' + st + ')');
+      }
+      pollMetricsAndLogs();
+    }, 300000);
+  }
+
+  function toggleFormat() {
+    outputFormat = outputFormat === 'zip' ? 'wgt' : 'zip';
+    updateButtonsText();
+  }
+
+  function toggleSelectAll() {
+    var anyUnchecked = false;
+    for (var i = 0; i < items.length; i++) {
+      if (!items[i].isOtherFile && !selectedPaths[items[i].filePath]) { anyUnchecked = true; break; }
+    }
+    for (var j = 0; j < items.length; j++) {
+      if (!items[j].isOtherFile) selectedPaths[items[j].filePath] = anyUnchecked;
+    }
+    renderPackages();
+  }
+
+  function updateExitModalFocus() {
+    document.getElementById('m-min').className = 'm-opt' + (modalIdx === 0 ? ' focused' : '');
+    document.getElementById('m-stop').className = 'm-opt m-opt-danger' + (modalIdx === 1 ? ' focused' : '');
+    document.getElementById('m-cancel').className = 'm-opt' + (modalIdx === 2 ? ' focused' : '');
+  }
+
+  function openExitModal() {
+    modalOpen = true;
+    modalIdx = 0;
+    updateExitModalFocus();
+    document.getElementById('exit-modal').className = 'modal-bg on';
+  }
+
+  function closeExitModal() {
+    modalOpen = false;
+    document.getElementById('exit-modal').className = 'modal-bg';
+  }
+
+  function exitWindow() {
+    try { tizen.application.getCurrentApplication().exit(); } catch (e) { try { window.close(); } catch (e2) {} }
+  }
+
+  function stopServiceAndExit() {
+    var exited = false;
+    function finishExit() {
+      if (exited) return;
+      exited = true;
+      exitWindow();
+    }
+    document.getElementById('m-stop').textContent = 'Stopping Service...';
+    req('POST', '/api/service/stop', '{}', function () {
+      setTimeout(finishExit, 250);
+    }, 2500);
+    setTimeout(finishExit, 3000);
+  }
+
+  function toggleAutostart() {
+    var next = !autostartEnabled;
+    req('POST', '/api/autostart', JSON.stringify({ enabled: next }), function (err, st, text) {
+      if (!err && st === 200) {
+        try {
+          var d = JSON.parse(text);
+          autostartEnabled = d.enabled !== false;
+          updateButtonsText();
+          renderHeaderMeta();
+        } catch (e) {}
+      }
+    });
+  }
+
+  function toggleInternal() {
+    showInternal = !showInternal;
+    storageIdx = 0;
+    updateButtonsText();
+    renderStorages();
+    scanCurrentStorage();
+  }
+
+  function toggleAllFiles() {
+    showAllFiles = !showAllFiles;
+    pkgIdx = 0;
+    pkgScroll = 0;
+    updateButtonsText();
+    scanCurrentStorage();
+  }
+
+  function activateAction(id) {
+    if (id === 'decrypt') startDecryption();
+    else if (id === 'format') toggleFormat();
+    else if (id === 'all') toggleSelectAll();
+    else if (id === 'internal') toggleInternal();
+    else if (id === 'allfiles') toggleAllFiles();
+    else if (id === 'refresh') loadStorages();
+    else if (id === 'autostart') toggleAutostart();
+    else if (id === 'exit') openExitModal();
+  }
+
+  function ensureService() {
+    req('GET', '/api/status', null, function (err, st) {
+      if (!err && st === 200) {
+        serviceReady = true;
+        wakeAttempts = 0;
+        loadHeaderInfo();
+        loadStorages();
+        pollMetricsAndLogs();
+        return;
+      }
+      wakeAttempts++;
+      if (wakeAttempts > MAX_WAKE_ATTEMPTS) {
+        document.getElementById('h-fw').textContent = 'Service unreachable (Press Refresh Drives to retry)';
+        return;
+      }
+      var delayMs = Math.min(8000, 1200 * wakeAttempts);
+      document.getElementById('h-fw').textContent = 'Waking background service (' + wakeAttempts + '/' + MAX_WAKE_ATTEMPTS + ')...';
+      try {
+        var ctrlData = null;
+        try { ctrlData = [new tizen.ApplicationControlData('spm_launch_source', ['ui'])]; } catch (ed) { ctrlData = null; }
+        var appCtrl = ctrlData
+          ? new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null, ctrlData)
+          : new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default');
+        tizen.application.launchAppControl(
+          appCtrl,
+          SERVICE_ID,
+          function () { setTimeout(ensureService, delayMs); },
+          function (e) {
+            document.getElementById('h-fw').textContent = 'Service launch error: ' + (e && e.message ? e.message : e);
+            setTimeout(ensureService, delayMs);
+          }
+        );
+      } catch (e) {
+        document.getElementById('h-fw').textContent = 'Cannot start service: ' + (e.message || e);
+      }
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && serviceReady) {
+      pollMetricsAndLogs();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (modalOpen) {
+      e.preventDefault();
+      if (k === 10009 || k === 27 || k === 8) { closeExitModal(); return; }
+      if (k === 38) {
+        modalIdx = (modalIdx + 2) % 3;
+        updateExitModalFocus();
+      } else if (k === 40) {
+        modalIdx = (modalIdx + 1) % 3;
+        updateExitModalFocus();
+      } else if (k === 13) {
+        if (modalIdx === 0) exitWindow();
+        else if (modalIdx === 1) stopServiceAndExit();
+        else closeExitModal();
+      }
+      return;
+    }
+
+    if (k === 10009 || k === 27 || k === 8) { e.preventDefault(); openExitModal(); }
+    else if (k === 38) {
+      e.preventDefault();
+      if (section === 2 && pkgIdx > 0) pkgIdx--;
+      else if (section === 2) section = 1;
+      else if (section === 1 && activeStorages().length > 0) section = 0;
+      renderAll();
+    }
+    else if (k === 40) {
+      e.preventDefault();
+      if (section === 0) section = 1;
+      else if (section === 1 && items.length > 0) section = 2;
+      else if (section === 2 && pkgIdx < items.length - 1) pkgIdx++;
+      renderAll();
+    }
+    else if (k === 37) {
+      e.preventDefault();
+      if (section === 0) { var l = activeStorages(); if (l.length > 0) { storageIdx = (storageIdx - 1 + l.length) % l.length; scanCurrentStorage(); } }
+      else if (section === 1) actionIdx = (actionIdx - 1 + actions.length) % actions.length;
+      renderAll();
+    }
+    else if (k === 39) {
+      e.preventDefault();
+      if (section === 0) { var l2 = activeStorages(); if (l2.length > 0) { storageIdx = (storageIdx + 1) % l2.length; scanCurrentStorage(); } }
+      else if (section === 1) actionIdx = (actionIdx + 1) % actions.length;
+      renderAll();
+    }
+    else if (k === 13) {
+      e.preventDefault();
+      if (section === 0 && activeStorages().length > 0) scanCurrentStorage();
+      else if (section === 1) activateAction(actions[actionIdx].id);
+      else if (section === 2 && items[pkgIdx] && !items[pkgIdx].isOtherFile) {
+        var fp = items[pkgIdx].filePath;
+        selectedPaths[fp] = !selectedPaths[fp];
+        renderPackages();
+      }
+    }
+    else if (k === 403) { e.preventDefault(); if (isDecrypting) cancelDecryption(); else toggleFormat(); } // Red
+    else if (k === 404 || k === 415 || k === 10252) { e.preventDefault(); startDecryption(); } // Green / Play / PlayPause
+    else if (k === 405) { e.preventDefault(); toggleSelectAll(); } // Yellow
+    else if (k === 406) { e.preventDefault(); toggleInternal(); } // Blue
+  });
+
+  function updateClock() {
+    var now = new Date();
+    var ts = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2) + ':' + ('0' + now.getSeconds()).slice(-2);
+    var el = document.getElementById('m-time');
+    if (el) el.textContent = ts;
+  }
+
+  function startClockLoop() {
+    updateClock();
+    setTimeout(startClockLoop, 1000 - (Date.now() % 1000) + 20);
+  }
+
+  registerTvKeys();
+  renderAll();
+  startClockLoop();
+  ensureService();
+  setInterval(pollMetricsAndLogs, 1500);
+})();
+</script>
+</body>
+</html>

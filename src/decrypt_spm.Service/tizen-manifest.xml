@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="tizenspmkt" version="1.1.0" api-version="4.0" xmlns="http://tizen.org/ns/packages">
+  <profile name="tv" />
+  <service-application appid="tizenspmkt.SpmService" exec="decrypt_spm.Service.dll" multiple="false" nodisplay="true" taskmanage="false" on-boot="true" type="dotnet" launch_mode="caller">
+    <icon>icon.png</icon>
+    <label>Tizen SPM Kit</label>
+    <background-category value="background-network" />
+    <background-category value="download" />
+    <metadata key="http://tizen.org/metadata/prefer_dotnet_aot" value="true" />
+    <metadata key="http://samsung.com/tv/metadata/background.execution.support" value="true" />
+    <metadata key="http://developer.samsung.com/tizen/metadata/allow-on-boot" value="true" />
+    <metadata key="http://samsung.com/tv/metadata/prelaunch.support" value="NotSupportSuspendDelay" />
+    <metadata key="http://samsung.com/tv/metadata/application/watchdog.set" value="16,240" />
+    <metadata key="http://samsung.com/tv/metadata/application/read.metadata.from.hybrid.webapp" value="true" />
+    <app-control>
+      <operation name="http://tizen.org/appcontrol/operation/launch_on_event" />
+      <uri name="file:///tmp/firstscreen_done" />
+    </app-control>
+  </service-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/appmanager.launch</privilege>
+    <privilege>http://tizen.org/privilege/packagemanager.info</privilege>
+    <privilege>http://tizen.org/privilege/mediastorage</privilege>
+    <privilege>http://tizen.org/privilege/externalstorage</privilege>
+    <privilege>http://tizen.org/privilege/filesystem.read</privilege>
+    <privilege>http://tizen.org/privilege/filesystem.write</privilege>
+    <privilege>http://tizen.org/privilege/systeminfo</privilege>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+    <privilege>http://tizen.org/privilege/network.get</privilege>
+    <privilege>http://tizen.org/privilege/bluetooth</privilege>
+    <privilege>http://tizen.org/privilege/display</privilege>
+  </privileges>
+</manifest>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DiscUtils.SquashFs" Version="0.16.13" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web\index.html" />
+    <EmbeddedResource Include="Web\app.css" />
+    <EmbeddedResource Include="Web\js\state.js" />
+    <EmbeddedResource Include="Web\js\logs.js" />
+    <EmbeddedResource Include="Web\js\diagnostics.js" />
+    <EmbeddedResource Include="Web\js\decrypt.js" />
+    <EmbeddedResource Include="Web\js\storage.js" />
+  </ItemGroup>
+</Project>
