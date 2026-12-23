@@ -1,0 +1,71 @@
+name: Release Tizen SPM Kit
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version X.Y.Z (leave empty for UTC date yy.MM.dd)'
+        required: false
+        default: ''
+      notes:
+        description: 'Release notes (Markdown). Leave empty to auto-generate from PRs.'
+        required: false
+        default: ''
+      draft:
+        description: 'Create as Draft release (review & edit before publishing)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish GitHub Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Verify Web & TV UI JavaScript Syntax
+        shell: pwsh
+        run: |
+          node -e "const fs=require('fs'),path=require('path'); for (const f of fs.readdirSync('src/decrypt_spm.Core/Web/js').filter(x=>x.endsWith('.js'))) new Function(fs.readFileSync(path.join('src/decrypt_spm.Core/Web/js',f),'utf8')); const m=fs.readFileSync('wgt/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/); new Function(m[1]); console.log('JS OK');"
+
+      - name: Run tests and build versioned Tizen SPM Kit WGT
+        id: build
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = if ($null -ne $env:INPUT_VERSION) { $env:INPUT_VERSION.Trim() } else { '' }
+          if ([string]::IsNullOrWhiteSpace($ver)) {
+            $ver = [DateTime]::UtcNow.ToString("yy.MM.dd", [System.Globalization.CultureInfo]::InvariantCulture)
+          }
+          if ($ver -notmatch '^(\d{1,3})\.(\d{1,3})\.(\d{1,5})$') {
+            throw "Invalid version '$ver'. Expected numeric X.Y.Z format (e.g. 26.12.10)."
+          }
+          $maj = [int]$Matches[1]; $min = [int]$Matches[2]; $pat = [int]$Matches[3]
+          if ($maj -gt 255 -or $min -gt 255 -or $pat -gt 65535) {
+            throw "Version '$ver' exceeds Tizen manifest limits (Major<=255, Minor<=255, Patch<=65535)."
+          }
+          ./scripts/build.ps1 -Configuration Release -CustomVersion $ver
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$ver" -Encoding utf8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.build.outputs.version }}
+          name: Tizen SPM Kit v${{ steps.build.outputs.version }}
+          files: dist/TizenSpmKit_v${{ steps.build.outputs.version }}.wgt
+          body: ${{ github.event.inputs.notes }}
+          draft: ${{ github.event.inputs.draft }}
+          generate_release_notes: ${{ github.event.inputs.notes == '' }}
