@@ -1,0 +1,32 @@
+name: Bug Report
+description: Report a bug or issue with Tizen SPM Kit
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: tv-model
+    attributes:
+      label: Samsung TV Model & Tizen Version
+      placeholder: "e.g. QE55Q80C / Tizen 7.0"
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Tizen SPM Kit Version
+      placeholder: "e.g. v26.12.15 (installed via Apps2Samsung / SDB)"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste relevant log lines from the Web UI log console or exported .log file (remove any personal IPs/SN/MACs first).
+      render: text
