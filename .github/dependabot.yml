@@ -1,0 +1,45 @@
+# To get started with Dependabot version updates, you'll need to specify which
+# package ecosystems to update and where the package manifests are located.
+# Please see the documentation for all configuration options:
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # GitHub Actions (checkout, setup-dotnet, action-gh-release, etc.)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    groups:
+      actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+
+  # NuGet dependencies (scans TizenSpmKit.sln and all referenced .csproj files)
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    groups:
+      test-deps:
+        patterns:
+          - "Microsoft.NET.Test.Sdk"
+          - "xunit*"
+    ignore:
+      # Pinned for Samsung TV Tizen 4.0-7.0 compatibility.
+      # Upgrading Tizen.NET.Sdk to 1.2+ breaks tizen40 restore (NU1603).
+      - dependency-name: "Tizen.NET.Sdk"
+      - dependency-name: "Tizen.NET.API4"
+      - dependency-name: "Tizen.NET"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
