@@ -601,7 +601,7 @@
         if (!err && st === 200) {
           try {
             var m = JSON.parse(text);
-            var cpuNum = String(m.cpuUsagePercent || '--').replace('%', '').replace(/^\s+|\s+$/g, '');
+            var cpuNum = String(m.cpuUsagePercent || '--').replace(/%/g, '').replace(/^\s+|\s+$/g, '');
             var hasRam = m.totalRamMb && m.totalRamMb > 0;
             var ramNum = hasRam ? String(m.ramUsedPercent) : '--';
             document.getElementById('m-cpu').textContent = (cpuNum || '--') + '%';
