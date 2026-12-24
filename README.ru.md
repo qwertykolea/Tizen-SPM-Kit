@@ -25,7 +25,7 @@
 <p align="center">
   <a href="https://github.com/qwertykolea/Tizen-SPM-Kit/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/qwertykolea/Tizen-SPM-Kit?style=for-the-badge&amp;labelColor=1f2430&amp;label=Release&amp;color=3b82f6"></a>
   <a href="https://github.com/qwertykolea/Tizen-SPM-Kit/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/qwertykolea/Tizen-SPM-Kit/total?style=for-the-badge&amp;labelColor=1f2430&amp;label=Downloads&amp;color=2ea44f"></a>
-  <a href="https://deepwiki.com/qwertykolea/Tizen-SPM-Kit"><img alt="Ask DeepWiki" src="https://img.shields.io/badge/DeepWiki-Ask%20AI-1e293b?style=for-the-badge&amp;labelColor=1f2430"></a>
+  <a href="https://deepwiki.com/qwertykolea/Tizen-SPM-Kit"><img alt="Ask DeepWiki" src="https://img.shields.io/badge/DeepWiki-Ask%20AI-0891b2?style=for-the-badge&amp;labelColor=1f2430"></a>
   <a href="https://codewiki.google/github.com/qwertykolea/Tizen-SPM-Kit"><img alt="Google Code Wiki" src="https://img.shields.io/badge/Google%20Code%20Wiki-Docs-4285F4?style=for-the-badge&amp;labelColor=1f2430&amp;logo=google&amp;logoColor=white"></a>
   <a href="https://gitdiagram.com/qwertykolea/Tizen-SPM-Kit"><img alt="GitDiagram" src="https://img.shields.io/badge/GitDiagram-Architecture-0ea5e9?style=for-the-badge&amp;labelColor=1f2430"></a>
   <a href="https://explaingithub.com/qwertykolea/Tizen-SPM-Kit"><img alt="ExplainGitHub" src="https://img.shields.io/badge/ExplainGitHub-Explore-8b5cf6?style=for-the-badge&amp;labelColor=1f2430"></a>
