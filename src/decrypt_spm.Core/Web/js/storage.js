@@ -443,16 +443,36 @@ function updateUploadFilesSummary() {
     let totalSize = 0;
     uploadQueueFiles.forEach(f => { totalSize += (f.size || 0); });
     const previewLimit = 8;
-    const lines = uploadQueueFiles.slice(0, previewLimit).map(f => {
+
+    uploadSelectedList.innerHTML = '';
+
+    const summary = document.createElement('div');
+    summary.style.fontWeight = '600';
+    summary.style.color = 'var(--text)';
+    summary.style.marginBottom = '4px';
+    summary.textContent = `${uploadQueueFiles.length} file(s) • ${formatSizeBytes(totalSize)}`;
+    uploadSelectedList.appendChild(summary);
+
+    uploadQueueFiles.slice(0, previewLimit).forEach(f => {
         const rel = f._relPath || f.webkitRelativePath || f.name;
-        return `<div style="font-family:monospace; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">• ${escapeHtml(rel)} (${formatSizeBytes(f.size)})</div>`;
+        const line = document.createElement('div');
+        line.style.fontFamily = 'monospace';
+        line.style.fontSize = '11px';
+        line.style.whiteSpace = 'nowrap';
+        line.style.overflow = 'hidden';
+        line.style.textOverflow = 'ellipsis';
+        line.textContent = `• ${rel} (${formatSizeBytes(f.size)})`;
+        uploadSelectedList.appendChild(line);
     });
+
     if (uploadQueueFiles.length > previewLimit) {
-        lines.push(`<div style="font-size:11px; color:var(--accent);">...and ${uploadQueueFiles.length - previewLimit} more file(s)</div>`);
+        const more = document.createElement('div');
+        more.style.fontSize = '11px';
+        more.style.color = 'var(--accent)';
+        more.textContent = `...and ${uploadQueueFiles.length - previewLimit} more file(s)`;
+        uploadSelectedList.appendChild(more);
     }
-    uploadSelectedList.innerHTML =
-        `<div style="font-weight:600; color:var(--text); margin-bottom:4px;">${uploadQueueFiles.length} file(s) • ${formatSizeBytes(totalSize)}</div>` +
-        lines.join('');
+
     uploadSelectedList.style.display = 'block';
     if (btnUploadClear) btnUploadClear.style.display = 'inline-block';
     btnConfirmUploadUsb.disabled = uploadInFlight || !uploadCurrentDir;
